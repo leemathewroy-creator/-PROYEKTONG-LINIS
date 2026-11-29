@@ -1,0 +1,53 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Proyektong Kinis - 2D Animation</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="movie">
+
+    <header>
+        <h1>🌱 PROYEKTONG KINIS</h1>
+        <p>A Clean Barangay, A Healthy Community</p>
+    </header>
+
+    <main class="stage" id="stage">
+        <svg id="world" viewBox="0 0 960 540"
+             xmlns="http://www.w3.org/2000/svg"
+             role="img" aria-label="Animated Barangay San Isidro">
+        </svg>
+
+        <div class="story-caption">
+            <h2 id="sceneTitle">A Sunny Morning</h2>
+            <p id="sceneCaption"></p>
+        </div>
+
+        <div class="scene-count" id="sceneCount">Scene 1 / 9</div>
+    </main>
+
+    <section class="controls">
+        <div class="progress">
+            <div id="progressBar"></div>
+        </div>
+
+        <div class="control-buttons">
+            <button id="restart">↺ Restart</button>
+            <button id="playPause">❚❚ Pause</button>
+            <span id="timer">00:00 / 02:15</span>
+        </div>
+    </section>
+
+    <footer>
+        <p>Malinis na Barangay, Masayang Komunidad!</p>
+    </footer>
+
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
