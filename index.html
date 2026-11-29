@@ -4,50 +4,77 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Proyektong Kinis - 2D Animation</title>
+    <title>Proyektong Kinis | Community Cleanup</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<div class="movie">
+    <main class="app">
+        <header class="header">
+            <div>
+                <p class="eyebrow">COMMUNITY ENVIRONMENTAL PROJECT</p>
+                <h1>Proyektong <span>Kinis</span></h1>
+                <p class="subtitle">A Cleaner Barangay Starts With Us</p>
+            </div>
+            <div class="project-tag">3-MINUTE ANIMATION</div>
+        </header>
 
-    <header>
-        <h1>🌱 PROYEKTONG KINIS</h1>
-        <p>A Clean Barangay, A Healthy Community</p>
-    </header>
+        <section class="video-card">
+            <div class="scene-heading">
+                <div>
+                    <span id="sceneCount">Scene 1 / 9</span>
+                    <h2 id="sceneTitle">A Sunny Morning</h2>
+                </div>
+                <span class="live-label">● ANIMATION</span>
+            </div>
 
-    <main class="stage" id="stage">
-        <svg id="world" viewBox="0 0 960 540"
-             xmlns="http://www.w3.org/2000/svg"
-             role="img" aria-label="Animated Barangay San Isidro">
-        </svg>
+            <div class="world-wrap">
+                <svg id="world"
+                     viewBox="0 0 960 540"
+                     role="img"
+                     aria-label="Animated barangay community">
+                </svg>
+            </div>
 
-        <div class="story-caption">
-            <h2 id="sceneTitle">A Sunny Morning</h2>
-            <p id="sceneCaption"></p>
-        </div>
+            <div class="caption-area">
+                <p id="sceneCaption">
+                    A sunny morning in Barangay San Isidro.
+                </p>
+            </div>
 
-        <div class="scene-count" id="sceneCount">Scene 1 / 9</div>
+            <div class="progress-area">
+                <div class="progress-track">
+                    <div id="progressBar"></div>
+                </div>
+                <div class="time-row">
+                    <span id="timer">00:00</span>
+                    <span>03:00</span>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button id="restart" class="secondary">↺ Restart</button>
+                <button id="playPause" class="primary">Ⅱ Pause</button>
+            </div>
+        </section>
+
+        <section class="message">
+            <span class="message-icon">🌱</span>
+            <div>
+                <h3>Our Community, Our Responsibility</h3>
+                <p>
+                    Proper waste disposal, regular garbage collection,
+                    and community cooperation help create a cleaner
+                    and safer barangay.
+                </p>
+            </div>
+        </section>
+
+        <footer>
+            <p>PROYEKTONG KINIS · A COMMUNITY CLEANUP INITIATIVE</p>
+        </footer>
     </main>
 
-    <section class="controls">
-        <div class="progress">
-            <div id="progressBar"></div>
-        </div>
-
-        <div class="control-buttons">
-            <button id="restart">↺ Restart</button>
-            <button id="playPause">❚❚ Pause</button>
-            <span id="timer">00:00 / 02:15</span>
-        </div>
-    </section>
-
-    <footer>
-        <p>Malinis na Barangay, Masayang Komunidad!</p>
-    </footer>
-
-</div>
-
-<script src="script.js"></script>
+    <script src="script.js"></script>
 </body>
 </html>

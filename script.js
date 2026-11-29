@@ -1,181 +1,143 @@
 
 const world = document.getElementById("world");
-
 const title = document.getElementById("sceneTitle");
 const caption = document.getElementById("sceneCaption");
 const count = document.getElementById("sceneCount");
 const progress = document.getElementById("progressBar");
 const timer = document.getElementById("timer");
-
 const playButton = document.getElementById("playPause");
 const restartButton = document.getElementById("restart");
 
-const duration = 15000;
-const totalDuration = duration * 9;
+const TOTAL_DURATION = 180000;
+
+const sceneDurations = [
+    15000, 15000, 15000,
+    20000, 20000, 30000,
+    15000, 30000, 20000
+];
 
 let elapsed = 0;
 let playing = true;
 let lastTime = 0;
 let currentScene = -1;
-let frame;
+let frame = null;
 
-/* ---------- SVG DRAWING HELPERS ---------- */
-
-function person(x, y, shirt = "#2785d5", hair = "#29201b",
-                action = "walk", skin = "#eab18a") {
-
-    const motion = action === "walk" ? "walk" : "";
-    const bend = action === "bend" ? "bend" : "";
-    const wave = action === "wave" ? "arm-right" : "";
+function person(x, y, shirt = "#398b55", action = "walk") {
+    const walking = action === "walk";
 
     return `
     <g transform="translate(${x} ${y})">
-
-        <!-- Legs -->
-        <g class="${motion}">
-            <path d="M-10 0 L-13 43 L-20 64"
-                fill="none" stroke="#24344a"
-                stroke-width="11" stroke-linecap="round"
-                class="leg-left"/>
-
-            <path d="M10 0 L14 43 L20 64"
-                fill="none" stroke="#24344a"
-                stroke-width="11" stroke-linecap="round"
-                class="leg-right"/>
-
-            <path d="M-25 64 L-10 64"
-                stroke="#25201c" stroke-width="9"
-                stroke-linecap="round"/>
-
-            <path d="M14 64 L29 64"
-                stroke="#25201c" stroke-width="9"
+        <g class="${walking ? "walking" : ""}">
+            <path d="M-9 -5 L-13 30 L-20 55"
+                stroke="#25384c" stroke-width="10"
+                stroke-linecap="round" fill="none"/>
+            <path d="M9 -5 L13 30 L20 55"
+                stroke="#25384c" stroke-width="10"
+                stroke-linecap="round" fill="none"/>
+            <path d="M-20 55 H-7 M14 55 H28"
+                stroke="#272727" stroke-width="8"
                 stroke-linecap="round"/>
         </g>
 
-        <!-- Arms -->
-        <path d="M-15 -55 L-34 -20 L-28 2"
-            fill="none" stroke="${skin}"
-            stroke-width="10" stroke-linecap="round"
-            class="arm-left"/>
+        <path d="M-13 -55 L-27 -25 L-25 -5"
+            stroke="#e6ac87" stroke-width="9"
+            stroke-linecap="round" fill="none"/>
 
-        <path d="M15 -55 L34 -25 L38 -5"
-            fill="none" stroke="${skin}"
-            stroke-width="10" stroke-linecap="round"
-            class="${wave}"/>
+        <path d="M13 -55 L27 -25 L30 -5"
+            stroke="#e6ac87" stroke-width="9"
+            stroke-linecap="round" fill="none"/>
 
-        <!-- Hands -->
-        <circle cx="-28" cy="2" r="6" fill="${skin}"/>
-        <circle cx="38" cy="-5" r="6" fill="${skin}"/>
+        <path d="M-17 -60 Q0 -70 17 -60
+                 L20 -10 L-20 -10 Z"
+            fill="${shirt}" stroke="#333" stroke-width="2"/>
 
-        <!-- Shirt -->
-        <path d="M-17 -61 Q0 -72 17 -61
-                 L22 -12 Q0 -4 -22 -12 Z"
-            fill="${shirt}" stroke="#273c32"
-            stroke-width="2"/>
+        <rect x="-6" y="-76" width="12" height="18"
+            rx="5" fill="#e6ac87"/>
 
-        <!-- School collar -->
-        <path d="M-8 -62 L0 -52 L8 -62"
-            fill="#fff" stroke="#bbb"/>
+        <ellipse cx="0" cy="-94" rx="21" ry="24"
+            fill="#e6ac87" stroke="#9b684e"/>
 
-        <!-- Neck -->
-        <rect x="-6" y="-76" width="12" height="17"
-            rx="5" fill="${skin}"/>
+        <path d="M-20 -96 Q-25 -124 0 -120
+                 Q24 -122 21 -93
+                 Q9 -109 -2 -107
+                 Q-12 -106 -20 -96"
+            fill="#29201b"/>
 
-        <!-- Head -->
-        <g class="${bend}">
-            <ellipse cx="0" cy="-91" rx="22" ry="26"
-                fill="${skin}" stroke="#9e674e"
-                stroke-width="1.5"/>
+        <circle cx="-7" cy="-94" r="2.5" fill="#222"/>
+        <circle cx="7" cy="-94" r="2.5" fill="#222"/>
 
-            <!-- Hair -->
-            <path d="M-21 -94 Q-26 -123 0 -120
-                     Q24 -121 23 -91
-                     Q13 -107 0 -107
-                     Q-12 -106 -21 -94"
-                fill="${hair}"/>
-
-            <!-- Ears -->
-            <circle cx="-21" cy="-89" r="5" fill="${skin}"/>
-            <circle cx="21" cy="-89" r="5" fill="${skin}"/>
-
-            <!-- Eyes -->
-            <ellipse cx="-8" cy="-91" rx="2.7" ry="4"
-                fill="#25201e"/>
-            <ellipse cx="8" cy="-91" rx="2.7" ry="4"
-                fill="#25201e"/>
-
-            <!-- Smile -->
-            <path d="M-7 -78 Q0 -72 8 -78"
-                fill="none" stroke="#803c32"
-                stroke-width="2.5" stroke-linecap="round"/>
-        </g>
+        <path d="M-7 -82 Q0 -76 7 -82"
+            stroke="#813d32" stroke-width="2"
+            fill="none" stroke-linecap="round"/>
     </g>`;
 }
 
 function student(x, y, action = "walk") {
     return `
-    <g transform="translate(${x} ${y})">
-        ${person(0, 0, "#f5f5ed", "#25201b", action)}
-
-        <!-- School pants/skirt detail -->
-        <path d="M-20 -12 L20 -12 L25 8 L-25 8 Z"
-            fill="#172f5c"/>
-
-        <!-- Backpack -->
-        <rect x="15" y="-66" width="15" height="40"
-            rx="6" fill="#d74743" stroke="#7e2525"
-            stroke-width="2"/>
+    <g>
+        ${person(x, y, "#f6f5ec", action)}
+        <rect x="${x + 13}" y="${y - 60}"
+            width="14" height="35" rx="5"
+            fill="#d64a42"/>
     </g>`;
 }
 
-function tree(x, y, scale = 1) {
-    return `
-    <g transform="translate(${x} ${y}) scale(${scale})">
-        <rect x="-7" y="-40" width="14" height="65"
-            fill="#80552e"/>
-        <circle cx="0" cy="-55" r="32" fill="#318b45"/>
-        <circle cx="-20" cy="-42" r="23" fill="#43a653"/>
-        <circle cx="20" cy="-42" r="24" fill="#267c3b"/>
-    </g>`;
-}
-
-function house(x, y, color = "#f0d4a8") {
+function house(x, y, color = "#efd2a3") {
     return `
     <g transform="translate(${x} ${y})">
-        <rect x="0" y="0" width="180" height="120"
-            fill="${color}" stroke="#865b43" stroke-width="3"/>
-        <path d="M-12 0 L90 -65 L192 0 Z"
-            fill="#a64e38" stroke="#71382e" stroke-width="3"/>
-        <rect x="65" y="45" width="45" height="75"
-            fill="#9a6042"/>
+        <rect width="170" height="115"
+            fill="${color}" stroke="#82563e" stroke-width="3"/>
+        <path d="M-12 0 L85 -65 L182 0 Z"
+            fill="#a54e39" stroke="#70392d" stroke-width="3"/>
+        <rect x="65" y="45" width="40" height="70" fill="#986044"/>
         <rect x="15" y="25" width="35" height="30"
-            fill="#a8dded" stroke="#78533b" stroke-width="3"/>
-        <rect x="125" y="25" width="35" height="30"
-            fill="#a8dded" stroke="#78533b" stroke-width="3"/>
+            fill="#a9ddeb" stroke="#79533c" stroke-width="3"/>
+        <rect x="120" y="25" width="35" height="30"
+            fill="#a9ddeb" stroke="#79533c" stroke-width="3"/>
     </g>`;
 }
 
-function garbage(x, y) {
+function tree(x, y) {
     return `
     <g transform="translate(${x} ${y})">
-        <path d="M-12 -5 L12 -5 L9 12 L-9 12 Z"
-            fill="#e7e7e7" stroke="#777" stroke-width="1.5"/>
-        <path d="M-8 -5 L-5 -11 L6 -11 L9 -5"
-            fill="none" stroke="#777" stroke-width="2"/>
+        <rect x="-7" y="-45" width="14" height="60" fill="#80552e"/>
+        <circle cy="-65" r="34" fill="#318b45"/>
+        <circle cx="-23" cy="-49" r="24" fill="#48a65b"/>
+        <circle cx="22" cy="-49" r="25" fill="#267b3d"/>
     </g>`;
 }
 
 function bottle(x, y) {
     return `
-    <g class="bottle" transform="translate(${x} ${y})">
-        <path d="M-5 -12 L5 -12 L5 -6
-                 Q12 0 9 14 L-9 14
-                 Q-12 0 -5 -6 Z"
-            fill="#69bde8" stroke="#24739b"
-            stroke-width="2"/>
-        <rect x="-4" y="-17" width="8" height="5"
-            fill="#347fa3"/>
+    <g class="floating" transform="translate(${x} ${y})">
+        <path d="M-5 -12 H5 V-6 Q12 0 9 14 H-9 Q-12 0 -5 -6 Z"
+            fill="#6bc0e8" stroke="#24739b" stroke-width="2"/>
+        <rect x="-4" y="-17" width="8" height="5" fill="#347fa3"/>
     </g>`;
+}
+
+function trash(x, y, color = "#e6e6e6") {
+    return `
+    <g transform="translate(${x} ${y})">
+        <path d="M-12 -5 H12 L9 13 H-9 Z"
+            fill="${color}" stroke="#666" stroke-width="2"/>
+        <path d="M-8 -7 H8" stroke="#555" stroke-width="3"/>
+    </g>`;
+}
+
+function sky(rainy = false) {
+    return `
+    <rect width="960" height="540"
+        fill="${rainy ? "#627486" : "#83c9ef"}"/>
+
+    ${rainy ? "" : `
+        <circle cx="820" cy="75" r="42" fill="#ffda51"/>
+        <g fill="#fff">
+            <ellipse cx="200" cy="95" rx="65" ry="20"/>
+            <ellipse cx="245" cy="90" rx="45" ry="24"/>
+            <ellipse cx="510" cy="70" rx="65" ry="20"/>
+        </g>
+    `}`;
 }
 
 function road(dirty = false) {
@@ -186,26 +148,12 @@ function road(dirty = false) {
         stroke="#f4e8b5" stroke-width="4"
         stroke-dasharray="45 30"/>
     ${dirty ? `
-        ${garbage(160,420)}
-        ${garbage(400,470)}
-        ${garbage(690,430)}
-        ${bottle(800,410)}
+        ${trash(160, 420)}
+        ${trash(400, 470)}
+        ${trash(690, 430)}
+        ${bottle(800, 410)}
+        ${trash(850, 490, "#c5a27e")}
     ` : ""}
-    `;
-}
-
-function sky(isRain = false) {
-    return `
-    <rect width="960" height="540"
-        fill="${isRain ? "#526476" : "#83c9ef"}"/>
-    ${isRain ? "" : `
-        <circle cx="820" cy="75" r="42" fill="#ffd44d"/>
-        <g fill="#fff">
-            <ellipse cx="200" cy="95" rx="65" ry="20"/>
-            <ellipse cx="245" cy="90" rx="45" ry="24"/>
-            <ellipse cx="510" cy="70" rx="65" ry="20"/>
-        </g>
-    `}
     `;
 }
 
@@ -213,76 +161,102 @@ function neighborhood(dirty = false) {
     return `
         ${house(90, 260)}
         ${house(680, 260, "#e8c9a0")}
-        ${tree(55, 370, 1.2)}
-        ${tree(900, 370, 1.1)}
+        ${tree(55, 370)}
+        ${tree(900, 370)}
         ${road(dirty)}
     `;
+}
+
+function sign() {
+    return `
+    <g transform="translate(35 170)">
+        <rect width="180" height="75" rx="5"
+            fill="#fff7dc" stroke="#65432c" stroke-width="5"/>
+        <text x="90" y="31" text-anchor="middle"
+            font-size="22" font-weight="bold" fill="#333">BARANGAY</text>
+        <text x="90" y="57" text-anchor="middle"
+            font-size="24" font-weight="bold" fill="#333">SAN ISIDRO</text>
+    </g>`;
 }
 
 function rain() {
     let drops = "";
 
-    for (let i = 0; i < 55; i++) {
+    for (let i = 0; i < 75; i++) {
         const x = (i * 83) % 960;
         const y = (i * 47) % 500;
 
         drops += `
-        <line class="rain"
-            x1="${x}" y1="${y}"
-            x2="${x-8}" y2="${y+24}"
-            stroke="#c9edff" stroke-width="2"/>
+            <line class="rain-drop"
+                x1="${x}" y1="${y}"
+                x2="${x - 8}" y2="${y + 24}"
+                stroke="#d4efff" stroke-width="2"/>
         `;
     }
 
     return drops;
 }
 
-function titleSign() {
+function cloud() {
     return `
-    <g transform="translate(35 170)">
-        <rect width="180" height="75"
-            rx="5" fill="#fff7dc"
-            stroke="#65432c" stroke-width="5"/>
-        <text x="90" y="31" text-anchor="middle"
-            font-size="22" font-weight="bold"
-            fill="#333">BARANGAY</text>
-        <text x="90" y="57" text-anchor="middle"
-            font-size="24" font-weight="bold"
-            fill="#333">SAN ISIDRO</text>
+    <g fill="#354455">
+        <ellipse cx="300" cy="80" rx="130" ry="48"/>
+        <ellipse cx="420" cy="85" rx="120" ry="55"/>
+        <ellipse cx="600" cy="70" rx="130" ry="50"/>
     </g>`;
 }
 
-/* ---------- SCENE DRAWINGS ---------- */
+function protectiveGear(x, y) {
+    return `
+    <g transform="translate(${x} ${y})">
+        <path d="M-23 -116 Q0 -137 23 -116"
+            fill="none" stroke="#f2c44c" stroke-width="9"/>
+        <path d="M-16 -60 L-25 -25"
+            stroke="#f0c64e" stroke-width="5"/>
+        <circle cx="0" cy="-94" r="23"
+            fill="none" stroke="#fff" stroke-width="3"/>
+    </g>`;
+}
+
+function bin(x, y, color, label) {
+    return `
+    <g transform="translate(${x} ${y})">
+        <rect width="55" height="75" rx="5"
+            fill="${color}" stroke="#444" stroke-width="2"/>
+        <path d="M-3 0 H58" stroke="#333" stroke-width="5"/>
+        <text x="27" y="43" font-size="10"
+            font-weight="bold" text-anchor="middle" fill="white">${label}</text>
+    </g>`;
+}
 
 const scenes = [
-
     {
         title: "A Sunny Morning",
-        caption: "A sunny morning in Barangay San Isidro. Children walk to school while neighbors greet one another.",
+        caption: "A sunny morning in Barangay San Isidro. Children walk to school, neighbors greet each other, and residents go about their daily activities.",
         draw: () => `
             ${sky()}
             ${neighborhood(true)}
-            ${titleSign()}
+            ${sign()}
             ${student(280, 385)}
             ${student(390, 395)}
             ${student(500, 380)}
-            ${person(740, 380, "#328b55", "#29201b", "wave")}
-            ${person(835, 380, "#e88a9a", "#40251c", "walk")}
+            ${person(740, 380, "#328b55", "wave")}
+            ${person(835, 380, "#e88a9a")}
         `
     },
 
     {
         title: "Improper Waste Disposal",
-        caption: "Some residents throw plastic bottles and food wrappers onto the streets.",
+        caption: "Some residents throw plastic bottles, food wrappers, and garbage onto the streets. Others leave trash beside drainage openings.",
         draw: () => `
             ${sky()}
             ${neighborhood(true)}
-            ${person(400, 385, "#7358a1", "#29201b", "wave")}
+            ${person(400, 385, "#7358a1", "wave")}
             ${bottle(450, 270)}
-            ${garbage(540, 410)}
-            ${garbage(630, 430)}
+            ${trash(540, 410)}
+            ${trash(630, 430)}
             ${person(760, 385, "#e88a9a")}
-            ${titleSign()}
+            ${sign()}
         `
     },
 
@@ -296,8 +270,8 @@ const scenes = [
                 fill="#4c4b45" stroke="#222" stroke-width="6"/>
             <path d="M285 410 H675 M285 435 H675"
                 stroke="#777" stroke-width="5"/>
-            ${garbage(350, 420)}
-            ${garbage(450, 425)}
+            ${trash(350, 420)}
+            ${trash(450, 425)}
             ${bottle(550, 425)}
             <path d="M290 445 Q400 420 500 445 T670 445"
                 fill="none" stroke="#60472e" stroke-width="10"/>
@@ -306,65 +280,60 @@ const scenes = [
 
     {
         title: "Heavy Rain and Flooding",
-        caption: "Heavy rain falls. Because the drainage is blocked, water rises on the streets and garbage floats along the road.",
+        caption: "Dark clouds appear and heavy rain begins. Because the drainage is blocked, water rises on the streets and garbage floats along the road.",
         draw: () => `
             ${sky(true)}
             ${neighborhood(true)}
-            <g fill="#303d4b">
-                <ellipse cx="300" cy="80" rx="130" ry="48"/>
-                <ellipse cx="420" cy="85" rx="120" ry="55"/>
-                <ellipse cx="600" cy="70" rx="130" ry="50"/>
-            </g>
+            ${cloud()}
             ${rain()}
-            <rect class="water" x="0" y="425" width="960"
-                height="115" fill="#4c9dbd" opacity=".8"/>
+            <rect class="flood-water" x="0" y="425"
+                width="960" height="115"
+                fill="#4c9dbd" opacity=".85"/>
             ${bottle(350, 430)}
-            ${garbage(550, 460)}
+            ${trash(550, 460)}
+            ${trash(750, 450)}
         `
     },
 
     {
         title: "Proyektong Kinis",
-        caption: "After the rain, students invite barangay officials and residents to join their community cleanup.",
+        caption: "After the rain becomes lighter and conditions are safe, students decide to carry out Proyektong Kinis in their barangay. They invite barangay officials and residents to participate.",
         draw: () => `
             ${sky()}
             ${neighborhood(true)}
-            <rect x="320" y="170" width="350" height="65"
-                rx="8" fill="#fff4d4"
-                stroke="#36844d" stroke-width="5"/>
-            <text x="495" y="212" text-anchor="middle"
+            <rect x="285" y="165" width="390" height="70"
+                rx="8" fill="#fff4d4" stroke="#36844d" stroke-width="5"/>
+            <text x="480" y="210" text-anchor="middle"
                 font-size="34" font-weight="bold"
                 fill="#276b3c">PROYEKTONG KINIS</text>
             ${student(280, 390, "wave")}
             ${student(400, 390)}
-            ${person(550, 390, "#398b50", "#30221b", "wave")}
+            ${person(550, 390, "#398b50", "wave")}
             ${person(700, 390, "#d58a48")}
         `
     },
 
     {
         title: "Community Cleanup",
-        caption: "Students and residents collect garbage and clear drainage areas using appropriate protective equipment.",
+        caption: "Students, barangay officials, and residents work together. They collect garbage, segregate waste, and clean drainage areas while wearing appropriate protective equipment.",
         draw: () => `
             ${sky()}
             ${neighborhood(true)}
-            ${person(250, 390, "#fff4e4", "#29201b", "bend")}
-            ${person(440, 390, "#f2f1e8", "#29201b", "bend")}
-            ${person(650, 390, "#318c55", "#29201b", "bend")}
-            ${garbage(310, 440)}
-            ${garbage(500, 440)}
-            <path d="M200 465 H730"
-                stroke="#444" stroke-width="8"/>
-            <rect x="760" y="420" width="65" height="70"
-                rx="8" fill="#378d4d"/>
-            <text x="792" y="462" text-anchor="middle"
-                font-size="14" fill="white">TRASH</text>
+            ${person(250, 390, "#fff4e4", "bend")}
+            ${person(440, 390, "#f2f1e8", "bend")}
+            ${person(650, 390, "#318c55", "bend")}
+            ${protectiveGear(250, 390)}
+            ${protectiveGear(440, 390)}
+            ${trash(310, 440)}
+            ${trash(500, 440)}
+            ${bin(760, 420, "#378d4d", "TRASH")}
+            ${bin(830, 420, "#247ecb", "PLASTIC")}
         `
     },
 
     {
         title: "Proper Waste Collection",
-        caption: "A garbage truck arrives every Tuesday and Thursday to collect properly segregated household waste.",
+        caption: "A garbage truck arrives every Tuesday and Thursday to collect properly segregated household waste. Residents follow the collection schedule.",
         draw: () => `
             ${sky()}
             ${neighborhood(false)}
@@ -384,58 +353,87 @@ const scenes = [
                 <circle cx="590" cy="420" r="25" fill="#252525"/>
                 <circle cx="590" cy="420" r="11" fill="#aaa"/>
             </g>
-            <rect x="720" y="390" width="55" height="80"
-                fill="#247ecb"/>
-            <rect x="790" y="390" width="55" height="80"
-                fill="#3c9b54"/>
-            <rect x="860" y="390" width="55" height="80"
-                fill="#d59d35"/>
+            ${bin(720, 390, "#247ecb", "PLASTIC")}
+            ${bin(790, 390, "#3c9b54", "BIO")}
+            ${bin(860, 390, "#d59d35", "OTHER")}
             ${person(230, 390, "#318c55")}
+            <text x="490" y="180" text-anchor="middle"
+                font-size="25" font-weight="bold" fill="#276b3c">
+                EVERY TUESDAY & THURSDAY
+            </text>
         `
     },
 
     {
         title: "Three-Month Transformation",
-        caption: "From the first month to the third month, garbage piles disappear and drainage canals become properly maintained.",
+        caption: "The barangay gradually improves from the first month to the third month. Garbage piles disappear, streets become cleaner, and drainage canals are properly maintained.",
         draw: () => `
             ${sky()}
             ${neighborhood(false)}
-            <g>
-                <rect x="50" y="80" width="240" height="55"
-                    rx="12" fill="#8b3e36"/>
-                <text x="170" y="117" text-anchor="middle"
-                    fill="white" font-size="25"
-                    font-weight="bold">MONTH 1</text>
-                <rect x="360" y="80" width="240" height="55"
-                    rx="12" fill="#c28a32"/>
-                <text x="480" y="117" text-anchor="middle"
-                    fill="white" font-size="25"
-                    font-weight="bold">MONTH 2</text>
-                <rect x="670" y="80" width="240" height="55"
-                    rx="12" fill="#318d4e"/>
-                <text x="790" y="117" text-anchor="middle"
-                    fill="white" font-size="25"
-                    font-weight="bold">MONTH 3</text>
+
+            <rect x="40" y="75" width="260" height="65"
+                rx="12" fill="#8b3e36"/>
+            <text x="170" y="116" text-anchor="middle"
+                fill="white" font-size="25" font-weight="bold">MONTH 1</text>
+
+            <rect x="350" y="75" width="260" height="65"
+                rx="12" fill="#c28a32"/>
+            <text x="480" y="116" text-anchor="middle"
+                fill="white" font-size="25" font-weight="bold">MONTH 2</text>
+
+            <rect x="660" y="75" width="260" height="65"
+                rx="12" fill="#318d4e"/>
+            <text x="790" y="116" text-anchor="middle"
+                fill="white" font-size="25" font-weight="bold">MONTH 3</text>
+
+            <g transform="translate(50 165)">
+                <rect width="260" height="170" rx="10"
+                    fill="#b9a58b" stroke="#765d45" stroke-width="3"/>
+                ${trash(65, 115)}
+                ${trash(130, 125)}
+                ${bottle(190, 120)}
+                <text x="130" y="155" text-anchor="middle"
+                    fill="#fff" font-size="16" font-weight="bold">
+                    DIRTY STREETS
+                </text>
             </g>
-            <path d="M80 450 H880"
-                stroke="#fff" stroke-width="6"/>
-            ${tree(300, 375, 1.1)}
-            ${tree(650, 375, 1.1)}
+
+            <g transform="translate(350 165)">
+                <rect width="260" height="170" rx="10"
+                    fill="#b6c3a0" stroke="#71865f" stroke-width="3"/>
+                ${trash(70, 120)}
+                ${bottle(190, 120)}
+                <text x="130" y="155" text-anchor="middle"
+                    fill="#fff" font-size="16" font-weight="bold">
+                    IMPROVING
+                </text>
+            </g>
+
+            <g transform="translate(660 165)">
+                <rect width="260" height="170" rx="10"
+                    fill="#8fc78b" stroke="#418653" stroke-width="3"/>
+                ${tree(130, 130)}
+                <text x="130" y="155" text-anchor="middle"
+                    fill="#fff" font-size="16" font-weight="bold">
+                    CLEAN & MAINTAINED
+                </text>
+            </g>
         `
     },
 
     {
         title: "A Clean and Happy Community",
-        caption: "The roads are clean, garbage is properly segregated, and residents happily walk along the clean streets.",
+        caption: "The roads are clean, garbage is properly segregated, and drainage areas are maintained. Residents place their trash in proper bins and happily walk along clean streets.",
         draw: () => `
             ${sky()}
             ${neighborhood(false)}
-            ${titleSign()}
-            ${student(290, 390, "walk")}
-            ${student(400, 390, "walk")}
-            ${person(570, 390, "#318b50", "#29201b", "wave")}
-            ${person(700, 390, "#e58a9a", "#40251c", "walk")}
-            ${person(830, 390, "#dfaa65", "#29201b", "wave")}
+            ${sign()}
+            ${student(290, 390)}
+            ${student(400, 390)}
+            ${person(570, 390, "#318b50", "wave")}
+            ${person(700, 390, "#e58a9a")}
+            ${person(830, 390, "#dfaa65", "wave")}
+            ${bin(740, 410, "#247ecb", "PLASTIC")}
             <text x="480" y="190" text-anchor="middle"
                 font-size="37" font-weight="bold"
                 fill="#21653a">MALINIS NA BARANGAY!</text>
@@ -443,18 +441,23 @@ const scenes = [
     }
 ];
 
-/* ---------- SCENE CONTROLLER ---------- */
+const sceneStarts = [];
+let accumulated = 0;
+
+sceneDurations.forEach(duration => {
+    sceneStarts.push(accumulated);
+    accumulated += duration;
+});
 
 function showScene(index) {
-    currentScene = index;
+    if (index === currentScene) return;
 
+    currentScene = index;
     world.innerHTML = scenes[index].draw();
 
     title.textContent = scenes[index].title;
     caption.textContent = scenes[index].caption;
-
-    count.textContent =
-        `Scene ${index + 1} / ${scenes.length}`;
+    count.textContent = `Scene ${index + 1} / ${scenes.length}`;
 }
 
 function formatTime(ms) {
@@ -466,6 +469,13 @@ function formatTime(ms) {
         ":" + String(remaining).padStart(2, "0");
 }
 
+function getSceneIndex(time) {
+    for (let i = sceneStarts.length - 1; i >= 0; i--) {
+        if (time >= sceneStarts[i]) return i;
+    }
+    return 0;
+}
+
 function animate(time) {
     if (!lastTime) lastTime = time;
 
@@ -473,69 +483,49 @@ function animate(time) {
     lastTime = time;
 
     if (playing) {
-        elapsed += delta;
+        elapsed = Math.min(elapsed + delta, TOTAL_DURATION);
 
-        if (elapsed >= totalDuration) {
-            elapsed = totalDuration;
+        if (elapsed >= TOTAL_DURATION) {
             playing = false;
+            elapsed = TOTAL_DURATION;
             playButton.textContent = "▶ Replay";
         }
 
-        const index = Math.min(
-            Math.floor(elapsed / duration),
-            scenes.length - 1
-        );
-
-        if (index !== currentScene) {
-            showScene(index);
-        }
-
-        progress.style.width =
-            (elapsed / totalDuration * 100) + "%";
-
-        timer.textContent =
-            formatTime(elapsed) + " / " +
-            formatTime(totalDuration);
+        const index = getSceneIndex(elapsed);
+        showScene(index);
     }
+
+    progress.style.width =
+        `${(elapsed / TOTAL_DURATION) * 100}%`;
+
+    timer.textContent = formatTime(elapsed);
 
     frame = requestAnimationFrame(animate);
 }
 
-/* ---------- BUTTONS ---------- */
-
 playButton.addEventListener("click", () => {
-    if (elapsed >= totalDuration) {
-        restart();
-        return;
+    if (elapsed >= TOTAL_DURATION) {
+        elapsed = 0;
+        currentScene = -1;
     }
 
     playing = !playing;
-
-    playButton.textContent =
-        playing ? "❚❚ Pause" : "▶ Play";
-
     lastTime = 0;
+
+    playButton.textContent = playing ? "Ⅱ Pause" : "▶ Play";
 });
 
-function restart() {
-    cancelAnimationFrame(frame);
-
+restartButton.addEventListener("click", () => {
     elapsed = 0;
-    lastTime = 0;
+    currentScene = -1;
     playing = true;
+    lastTime = 0;
 
+    playButton.textContent = "Ⅱ Pause";
     showScene(0);
-
     progress.style.width = "0%";
-    timer.textContent = "00:00 / 02:15";
-    playButton.textContent = "❚❚ Pause";
-
-    frame = requestAnimationFrame(animate);
-}
-
-restartButton.addEventListener("click", restart);
-
-/* START MOVIE */
+    timer.textContent = "00:00";
+});
 
 showScene(0);
 frame = requestAnimationFrame(animate);
