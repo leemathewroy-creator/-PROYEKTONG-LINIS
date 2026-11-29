@@ -416,7 +416,7 @@ const scenes = [
 
     {
         duration: 20000,
-        title: "Proyektong Kinis",
+        title: "",
         caption: "After the rain subsides and conditions are safe, students plan a community cleanup. They invite barangay officials and residents to participate.",
         draw: () => `
             ${sky()}
@@ -434,7 +434,7 @@ const scenes = [
                 font-size="31"
                 font-weight="bold"
                 fill="#286a42">
-                PROYEKTONG KINIS
+                
             </text>
 
             ${person(300, 390, "#f3f0df")}
